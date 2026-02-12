@@ -76,6 +76,9 @@ Upgrading? [Updating guide](https://docs.openclaw.ai/install/updating) (and run 
 
 ## Prebuilt install (GitHub release)
 
+Project: `openclaw-2026.2.6`  
+Config directory: `.openclaw` (default path: `~/.openclaw`)
+
 This low-memory build project is published at:
 `https://github.com/808cn163/openclaw-2026.2.6`
 
@@ -88,6 +91,16 @@ chmod +x /tmp/deploy-ubuntu.sh
 bash /tmp/deploy-ubuntu.sh
 ```
 
+Manual verify (optional):
+
+```bash
+wget -O /tmp/openclaw-2026.2.6.tgz \
+  https://github.com/808cn163/openclaw-2026.2.6/releases/latest/download/openclaw-2026.2.6.tgz
+wget -O /tmp/openclaw-2026.2.6.tgz.sha256 \
+  https://github.com/808cn163/openclaw-2026.2.6/releases/latest/download/openclaw-2026.2.6.tgz.sha256
+(cd /tmp && sha256sum -c openclaw-2026.2.6.tgz.sha256)
+```
+
 ## Low-memory Linux guide (RAM < 1 GB)
 
 Config directory: `.openclaw` (default path: `~/.openclaw`).
@@ -98,27 +111,33 @@ Recommended virtual memory target for OpenClaw on low-memory hosts:
 - recommended: `1.25G` swap (`1280M`)
 - upper recommendation: `1.5G` swap (`1536M`)
 
-Ubuntu swap setup example (`1536M`):
+Ubuntu swap setup example (`2048M`):
 
 ```bash
 sudo swapoff -a || true
-sudo fallocate -l 1536M /swapfile
+sudo rm -f /swapfile
+sudo fallocate -l 2048M /swapfile
 sudo chmod 600 /swapfile
 sudo mkswap /swapfile
 sudo swapon /swapfile
 
-echo '/swapfile none swap sw 0 0' | sudo tee /etc/fstab >/dev/null
-cat <<'EOF' | sudo tee /etc/sysctl.d/99-openclaw-lowmem.conf >/dev/null
-vm.swappiness=80
-vm.vfs_cache_pressure=100
-EOF
+grep -q '^/swapfile none swap sw 0 0$' /etc/fstab || \
+  echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab >/dev/null
+printf 'vm.swappiness=80\nvm.vfs_cache_pressure=100\n' | \
+  sudo tee /etc/sysctl.d/99-openclaw-lowmem.conf >/dev/null
 sudo sysctl --system
 
 swapon --show
 free -h
 ```
 
-If disk is tight, replace `1536M` with `1280M` or `1024M`.
+Or run the helper script:
+
+```bash
+sudo bash scripts/setup-swap-2048m.sh
+```
+
+If disk is tight, replace `2048M` with `1536M`, `1280M`, or `1024M`.
 
 ## Validated low-memory env and startup script
 
